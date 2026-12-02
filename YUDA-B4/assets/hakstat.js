@@ -94,4 +94,38 @@
     .then(function(){b.classList.remove('busy');say('已存檔：'+h.name);})
     .catch(function(err){b.classList.remove('busy');if(err&&err.name==='AbortError')return;plain();});
   });
+
+  // QR code 鈕（2026-12-01）：點了全螢幕顯示本網頁 QR，再點一下畫面（或按 Esc）取消全螢幕
+  var qb=d.getElementById('qrb'), qf=d.getElementById('qrfull'), qfs=false;
+  function qrClose(){ if(qf.hidden) return; qf.hidden=true;
+    if(qfs&&d.fullscreenElement&&d.exitFullscreen) d.exitFullscreen().catch(function(){}); qfs=false; }
+  if(qb&&qf){
+    qb.addEventListener('click',function(){
+      qf.hidden=false; var el=d.documentElement;
+      if(!d.fullscreenElement&&el.requestFullscreen) el.requestFullscreen().then(function(){qfs=true;}).catch(function(){});
+    });
+    qf.addEventListener('click',qrClose);
+    d.addEventListener('keydown',function(e){ if(e.key==='Escape') qrClose(); });
+    d.addEventListener('fullscreenchange',function(){ if(!d.fullscreenElement&&qfs){ qfs=false; qf.hidden=true; } });
+  }
+
+  // 全螢幕切換鈕（2026-12-02）：同一顆鈕 全螢幕 ⇄ 解除全螢幕；不支援的瀏覽器（iPhone Safari）藏起來
+  var fb=d.getElementById('fsb');
+  if(fb){
+    var de=d.documentElement,
+        canFs=!!(d.fullscreenEnabled||d.webkitFullscreenEnabled)&&!!(de.requestFullscreen||de.webkitRequestFullscreen);
+    if(!canFs){ fb.hidden=true; }
+    else{
+      var fsEl=function(){ return d.fullscreenElement||d.webkitFullscreenElement; };
+      var fsSync=function(){ var on=!!fsEl(), t=on?'解除全螢幕':'全螢幕';
+        fb.classList.toggle('on',on); fb.setAttribute('aria-pressed',on?'true':'false');
+        fb.title=t; fb.setAttribute('aria-label',t); fb.querySelector('.fs-t').textContent=t; };
+      fb.addEventListener('click',function(){
+        if(fsEl()){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); }
+        else{ var r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de); if(r&&r.catch) r.catch(function(){}); }
+      });
+      d.addEventListener('fullscreenchange',fsSync); d.addEventListener('webkitfullscreenchange',fsSync);
+      fsSync();
+    }
+  }
 })();
